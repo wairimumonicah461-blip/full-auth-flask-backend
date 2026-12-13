@@ -4,8 +4,18 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
+flask = "*"
+flask-sqlalchemy = "*"
+werkzeug = "*"
+marshmallow = "*"
+faker = "*"
+flask-migrate = "*"
+flask-restful = "*"
+flask-bcrypt = "*"
 
 [dev-packages]
+pytest = "*"
 
 [requires]
 python_version = "3.14"
+python_full_version = "3.14.4"
