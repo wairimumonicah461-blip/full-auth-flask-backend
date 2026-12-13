@@ -1,0 +1,5 @@
+instance/
+*.db
+cookies.txt
+__pycache__/
+.env
