@@ -69,3 +69,65 @@ def create_note():
     db.session.commit()
 
     return jsonify(note.to_dict()), 201
+
+
+# VIEW one of your notes
+@notes_bp.get("/notes/<int:note_id>")
+def get_note(note_id):
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return jsonify({"errors": ["Authentication required"]}), 401
+
+    note = Note.query.filter_by(id=note_id, user_id=user_id).first()
+
+    if note is None:
+        return jsonify({"errors": ["Note not found"]}), 404
+
+    return jsonify(note.to_dict()), 200
+
+
+# UPDATE one of your notes
+@notes_bp.patch("/notes/<int:note_id>")
+def update_note(note_id):
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return jsonify({"errors": ["Authentication required"]}), 401
+
+    note = Note.query.filter_by(id=note_id, user_id=user_id).first()
+
+    if note is None:
+        return jsonify({"errors": ["Note not found"]}), 404
+
+    data = request.get_json(silent=True) or {}
+
+    for field in ["title", "content", "category"]:
+        if field in data:
+            value = data[field]
+            if not isinstance(value, str) or not value.strip():
+                return jsonify({"errors": [f"{field} cannot be empty"]}), 400
+            setattr(note, field, value.strip())
+
+    db.session.commit()
+
+    return jsonify(note.to_dict()), 200
+
+
+# DELETE one of your notes
+@notes_bp.delete("/notes/<int:note_id>")
+def delete_note(note_id):
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return jsonify({"errors": ["Authentication required"]}), 401
+
+    note = Note.query.filter_by(id=note_id, user_id=user_id).first()
+
+    if note is None:
+        return jsonify({"errors": ["Note not found"]}), 404
+
+    db.session.delete(note)
+    db.session.commit()
+
+    return "", 204
