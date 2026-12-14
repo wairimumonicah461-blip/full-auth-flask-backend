@@ -20,7 +20,45 @@ def create_app():
     @app.get("/")
     def index():
         return {"message": "Productivity Notes API is running"}
+        # SIGNUP
 
+    @app.post("/signup")
+    def signup():
+        data = request.get_json(silent=True) or {}
+
+        username = data.get("username")
+        password = data.get("password")
+        password_confirmation = data.get("password_confirmation")
+
+        if not username or not password or not password_confirmation:
+            return jsonify({"errors": ["All fields are required"]}), 400
+
+        username = username.strip()
+
+        if not username:
+            return jsonify({"errors": ["Username cannot be empty"]}), 400
+
+        if password != password_confirmation:
+            return jsonify({"errors": ["Passwords do not match"]}), 400
+
+        if len(password) < 8:
+            return jsonify(
+                {"errors": ["Password must be at least 8 characters"]}
+            ), 400
+
+        if User.query.filter_by(username=username).first():
+            return jsonify({"errors": ["Username already exists"]}), 409
+
+        user = User(username=username)
+        user.set_password(password)
+
+        db.session.add(user)
+        db.session.commit()
+
+        session["user_id"] = user.id
+
+        return jsonify(user.to_dict()), 201
+    
     return app
 
 
