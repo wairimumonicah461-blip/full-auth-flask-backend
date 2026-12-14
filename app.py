@@ -4,6 +4,7 @@ from flask import Flask, request, session, jsonify
 from flask_migrate import Migrate
 
 from models import db, bcrypt, User, Note
+from notes import notes_bp
 
 
 def create_app():
@@ -103,6 +104,8 @@ def create_app():
     def logout():
         session.clear()
         return jsonify({}), 200
+
+    app.register_blueprint(notes_bp)
 
     return app
 
