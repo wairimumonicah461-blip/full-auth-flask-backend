@@ -6,7 +6,7 @@ from models import db, Note
 notes_bp = Blueprint("notes", __name__)
 
 
-# LIST the logged-in user's notes, one page at a time
+# LIST the logged-in user's notes
 @notes_bp.get("/notes")
 def get_notes():
     user_id = session.get("user_id")
@@ -14,25 +14,9 @@ def get_notes():
     if user_id is None:
         return jsonify({"errors": ["Authentication required"]}), 401
 
-    page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 10, type=int)
+    notes = Note.query.filter_by(user_id=user_id).order_by(Note.id).all()
 
-    if page < 1 or per_page < 1:
-        return jsonify(
-            {"errors": ["page and per_page must be positive integers"]}
-        ), 400
-
-    pagination = Note.query.filter_by(user_id=user_id).order_by(
-        Note.id
-    ).paginate(page=page, per_page=min(per_page, 100), error_out=False)
-
-    return jsonify({
-        "notes": [note.to_dict() for note in pagination.items],
-        "total": pagination.total,
-        "page": pagination.page,
-        "per_page": pagination.per_page,
-        "pages": pagination.pages,
-    }), 200
+    return jsonify([note.to_dict() for note in notes]), 200
 
 
 # CREATE a note for the logged-in user
