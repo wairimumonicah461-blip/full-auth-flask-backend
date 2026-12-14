@@ -20,8 +20,8 @@ def create_app():
     @app.get("/")
     def index():
         return {"message": "Productivity Notes API is running"}
-        # SIGNUP
 
+    # SIGNUP
     @app.post("/signup")
     def signup():
         data = request.get_json(silent=True) or {}
@@ -58,7 +58,52 @@ def create_app():
         session["user_id"] = user.id
 
         return jsonify(user.to_dict()), 201
-    
+
+    # LOGIN
+    @app.post("/login")
+    def login():
+        data = request.get_json(silent=True) or {}
+
+        username = data.get("username")
+        password = data.get("password")
+
+        if not username or not password:
+            return jsonify(
+                {"errors": ["Username and password are required"]}
+            ), 400
+
+        user = User.query.filter_by(username=username.strip()).first()
+
+        if user is None or not user.check_password(password):
+            return jsonify({"errors": ["Invalid username or password"]}), 401
+
+        session.clear()
+        session["user_id"] = user.id
+
+        return jsonify(user.to_dict()), 200
+
+    # CHECK SESSION
+    @app.get("/check_session")
+    def check_session():
+        user_id = session.get("user_id")
+
+        if user_id is None:
+            return jsonify({}), 401
+
+        user = db.session.get(User, user_id)
+
+        if user is None:
+            session.clear()
+            return jsonify({}), 401
+
+        return jsonify(user.to_dict()), 200
+
+    # LOGOUT
+    @app.delete("/logout")
+    def logout():
+        session.clear()
+        return jsonify({}), 200
+
     return app
 
 
