@@ -21,6 +21,89 @@ def create_app():
     def index():
         return {"message": "Productivity Notes API is running"}
 
+    # SIGNUP
+    @app.post("/signup")
+    def signup():
+        data = request.get_json(silent=True) or {}
+
+        username = data.get("username")
+        password = data.get("password")
+        password_confirmation = data.get("password_confirmation")
+
+        if not username or not password or not password_confirmation:
+            return jsonify({"errors": ["All fields are required"]}), 400
+
+        username = username.strip()
+
+        if not username:
+            return jsonify({"errors": ["Username cannot be empty"]}), 400
+
+        if password != password_confirmation:
+            return jsonify({"errors": ["Passwords do not match"]}), 400
+
+        if len(password) < 8:
+            return jsonify(
+                {"errors": ["Password must be at least 8 characters"]}
+            ), 400
+
+        if User.query.filter_by(username=username).first():
+            return jsonify({"errors": ["Username already exists"]}), 409
+
+        user = User(username=username)
+        user.set_password(password)
+
+        db.session.add(user)
+        db.session.commit()
+
+        session["user_id"] = user.id
+
+        return jsonify(user.to_dict()), 201
+
+    # LOGIN
+    @app.post("/login")
+    def login():
+        data = request.get_json(silent=True) or {}
+
+        username = data.get("username")
+        password = data.get("password")
+
+        if not username or not password:
+            return jsonify(
+                {"errors": ["Username and password are required"]}
+            ), 400
+
+        user = User.query.filter_by(username=username.strip()).first()
+
+        if user is None or not user.check_password(password):
+            return jsonify({"errors": ["Invalid username or password"]}), 401
+
+        session.clear()
+        session["user_id"] = user.id
+
+        return jsonify(user.to_dict()), 200
+
+    # CHECK SESSION
+    @app.get("/check_session")
+    def check_session():
+        user_id = session.get("user_id")
+
+        if user_id is None:
+            return jsonify({}), 401
+
+        user = db.session.get(User, user_id)
+
+        if user is None:
+            session.clear()
+            return jsonify({}), 401
+
+        return jsonify(user.to_dict()), 200
+
+    # LOGOUT
+    @app.delete("/logout")
+    def logout():
+        session.clear()
+        return jsonify({}), 200
+
     return app
 
 
