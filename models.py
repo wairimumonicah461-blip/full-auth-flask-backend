@@ -24,3 +24,28 @@ class User(db.Model):
 
     def to_dict(self):
         return {"id": self.id, "username": self.username}
+
+
+class Note(db.Model):
+    __tablename__ = "notes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(150), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    category = db.Column(db.String(80), nullable=False, default="General")
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+    # Gives note.user and user.notes. Deleting a user deletes their notes.
+    user = db.relationship(
+        "User",
+        backref=db.backref("notes", cascade="all, delete-orphan"),
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "title": self.title,
+            "content": self.content,
+            "category": self.category,
+            "user_id": self.user_id,
+        }    
